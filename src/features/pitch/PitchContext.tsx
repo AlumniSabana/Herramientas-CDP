@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { useAuth } from "@/auth/AuthProvider";
 import { TIPOS, type TipoId } from "./contenido";
-import { listarRondas, type Ronda } from "./datos";
+import { listarRondas, type Medio, type Ronda } from "./datos";
 import type { Obs } from "./observaciones";
 import type { Resultado } from "./analisis";
 
@@ -10,6 +10,8 @@ export type Reporte = {
   idGuardado: string | null;
   obs: { obs: Obs; texto: string; plano: string } | null;
   errorGuardado?: string;
+  /** Grabación de este intento, solo en memoria; se sube únicamente si la persona lo pide. */
+  medio?: Medio | null;
 };
 
 type Ctx = {

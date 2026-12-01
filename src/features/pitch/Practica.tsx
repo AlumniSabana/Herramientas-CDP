@@ -5,7 +5,8 @@ import { Alert, Button, Card, cx } from "@/components/ui";
 import { analizar, construirRonda, mmss, nivel, palabras, seccionesConTiempo, type Modo } from "./analisis";
 import { MotorVisual, type Tono, type Vivo } from "./camara";
 import { TIPOS } from "./contenido";
-import { guardarRonda } from "./datos";
+import { conGrabacion, guardarRonda, MAX_INTENTOS_GUARDADOS, type Medio } from "./datos";
+import { fechaCorta } from "./piezas";
 import { usePitch } from "./PitchContext";
 import { TONO_TEXTO } from "./piezas";
 
@@ -29,6 +30,8 @@ export default function Practica() {
   const { tipo, duracion, notas, setReporte, historial, recargarHistorial } = usePitch();
   const { perfil } = useAuth();
   const navegar = useNavigate();
+  const guardados = conGrabacion(historial);
+  const llenos = Boolean(perfil) && guardados.length >= MAX_INTENTOS_GUARDADOS;
 
   const [fase, setFase] = useState<Fase>("espera");
   const [modo, setModo] = useState<Modo>("mic");
@@ -37,7 +40,6 @@ export default function Practica() {
   const [interino, setInterino] = useState("");
   const [manual, setManual] = useState("");
   const [aviso, setAviso] = useState("");
-  const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [cam, setCam] = useState<{ visible: boolean; estado: string; tono: Tono; pista: string; vivo: Vivo | null }>({
     visible: false, estado: "En espera", tono: "normal", pista: "Ubícate dentro del recuadro, a distancia de brazo de la cámara.", vivo: null,
   });
@@ -50,6 +52,7 @@ export default function Practica() {
   const rafVu = useRef<number | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const grabador = useRef<MediaRecorder | null>(null);
+  const tipoGrabado = useRef<"audio" | "video">("audio");
   const trozos = useRef<Blob[]>([]);
   const audioCtx = useRef<AudioContext | null>(null);
   const analizador = useRef<AnalyserNode | null>(null);
@@ -60,7 +63,6 @@ export default function Practica() {
   const barras = useRef<(HTMLDivElement | null)[]>([]);
   const video = useRef<HTMLVideoElement | null>(null);
   const motor = useRef<MotorVisual | null>(null);
-  const urlRef = useRef<string | null>(null);
   const ultimo = useRef({ tipo, duracion, modo, manual, perfil, historial });
   ultimo.current = { tipo, duracion, modo, manual, perfil, historial };
 
@@ -121,8 +123,14 @@ export default function Practica() {
 
     trozos.current = [];
     try {
-      const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((m) => window.MediaRecorder?.isTypeSupported(m));
-      grabador.current = new MediaRecorder(stream.current, mime ? { mimeType: mime } : undefined);
+      // Con cámara se graba audio + video; la tasa baja mantiene un intento de 3 min en ~8 MB.
+      const pistaVideo = motor.current?.pistaVideo ?? null;
+      const conVideo = Boolean(pistaVideo?.getVideoTracks().length);
+      const aGrabar = conVideo ? new MediaStream([...stream.current.getAudioTracks(), ...pistaVideo!.getVideoTracks()]) : stream.current;
+      const prefs = conVideo ? ["video/webm;codecs=vp8,opus", "video/webm", "video/mp4"] : ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
+      const mime = prefs.find((m) => window.MediaRecorder?.isTypeSupported(m));
+      tipoGrabado.current = conVideo ? "video" : "audio";
+      grabador.current = new MediaRecorder(aGrabar, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32_000, videoBitsPerSecond: 350_000 });
       grabador.current.ondataavailable = (e) => e.data?.size && trozos.current.push(e.data);
       grabador.current.start();
     } catch {
@@ -131,30 +139,36 @@ export default function Practica() {
     medirVoz();
   }, [medirVoz]);
 
-  const detenerAudio = useCallback(() => {
-    if (rafVu.current) cancelAnimationFrame(rafVu.current);
-    rafVu.current = null;
-    barras.current.forEach((b) => b && ((b.style.height = "12%"), (b.style.opacity = "0.45")));
-    const g = grabador.current;
-    if (g && g.state !== "inactive") {
-      g.onstop = () => {
-        if (trozos.current.length) {
-          if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-          // Solo para escucharte aquí mismo: este audio no se envía ni se guarda.
-          urlRef.current = URL.createObjectURL(new Blob(trozos.current, { type: trozos.current[0].type || "audio/webm" }));
-          setAudioUrl(urlRef.current);
+  const detenerAudio = useCallback(
+    () =>
+      new Promise<Medio | null>((resolve) => {
+        if (rafVu.current) cancelAnimationFrame(rafVu.current);
+        rafVu.current = null;
+        barras.current.forEach((b) => b && ((b.style.height = "12%"), (b.style.opacity = "0.45")));
+        const g = grabador.current;
+        if (!g || g.state === "inactive") {
+          liberarMedios();
+          resolve(null);
+          return;
         }
-        liberarMedios();
-      };
-      try {
-        g.stop();
-      } catch {
-        liberarMedios();
-      }
-    } else {
-      liberarMedios();
-    }
-  }, [liberarMedios]);
+        g.onstop = () => {
+          let medio: Medio | null = null;
+          if (trozos.current.length) {
+            const tipoMime = trozos.current[0].type || (tipoGrabado.current === "video" ? "video/webm" : "audio/webm");
+            medio = { blob: new Blob(trozos.current, { type: tipoMime }), tipo: tipoGrabado.current };
+          }
+          liberarMedios();
+          resolve(medio);
+        };
+        try {
+          g.stop();
+        } catch {
+          liberarMedios();
+          resolve(null);
+        }
+      }),
+    [liberarMedios],
+  );
 
   /* ── Reconocimiento de voz ── */
   const iniciarASR = useCallback(() => {
@@ -227,6 +241,7 @@ export default function Practica() {
     let modoFinal: Modo = L.modo;
     let segundos = segRef.current;
 
+    let medio: Medio | null = null;
     if (!eraTexto) {
       if (tick.current) clearInterval(tick.current);
       tick.current = null;
@@ -235,7 +250,7 @@ export default function Practica() {
       setSeg(segundos);
       if (L.modo === "mic") {
         detenerASR();
-        detenerAudio();
+        medio = await detenerAudio(); // antes de apagar la cámara: el grabador la está usando
       }
       motor.current?.detener(); // apaga la cámara y consolida las métricas
     }
@@ -258,7 +273,7 @@ export default function Practica() {
     });
     cambiarFase("espera");
     setAviso("");
-    setReporte({ res, idGuardado: null, obs: null });
+    setReporte({ res, idGuardado: null, obs: null, medio });
     navegar("/pitch/reporte");
 
     // Sin cuenta no se guarda nada, en ninguna parte.
@@ -282,11 +297,6 @@ export default function Practica() {
     setFinalTxt("");
     setInterino("");
     setManual("");
-    if (urlRef.current) {
-      URL.revokeObjectURL(urlRef.current);
-      urlRef.current = null;
-    }
-    setAudioUrl(null);
     inicio.current = performance.now();
     cambiarFase("grabando");
     tick.current = window.setInterval(() => {
@@ -342,7 +352,6 @@ export default function Practica() {
       try { if (grabador.current && grabador.current.state !== "inactive") grabador.current.stop(); } catch { /* ya detenido */ }
       liberarMedios();
       m?.detener();
-      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
     };
   }, [liberarMedios]);
 
@@ -364,8 +373,13 @@ export default function Practica() {
         <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-brand-600">Roleplay controlado</p>
         <h2 className="text-3xl">Habla como si estuvieran al frente</h2>
         <p className="mt-3 text-slate-600">Cuando presiones iniciar, empieza a hablar. La guía de la derecha te muestra en qué sección deberías estar según el reloj — úsala de reojo, no la leas.</p>
+        {llenos && (
+          <Alert tono="warn" className="mt-6">
+            <strong>Ya tienes {MAX_INTENTOS_GUARDADOS} intentos guardados</strong> (el máximo por ahora). Si al terminar decides guardar este, <strong>se borrará el más antiguo</strong>, el del {fechaCorta(guardados[0].creada_en)}. Puedes borrar uno antes desde tu historial en la etapa Reporte, o no guardar este.
+          </Alert>
+        )}
         <Alert className="mt-6">
-          Tu audio se graba y se analiza en tu navegador, y no se almacena. Ten en cuenta que la <strong>transcripción automática</strong> la hace el servicio de voz de Chrome o Edge, lo que implica enviar tu voz a Google o Microsoft para convertirla en texto. Para que tu voz no salga de tu equipo, usa «Practicar sin micrófono» y escribe lo que dijiste.
+          Tu audio se graba y se analiza en tu navegador. <strong>No se envía ni se guarda a menos que, al terminar, tú elijas guardar el intento</strong> (máximo {MAX_INTENTOS_GUARDADOS} por persona; con cámara se guarda también el video). Ten en cuenta que la <strong>transcripción automática</strong> la hace el servicio de voz de Chrome o Edge, lo que implica enviar tu voz a Google o Microsoft para convertirla en texto. Para que tu voz no salga de tu equipo, usa «Practicar sin micrófono» y escribe lo que dijiste.
         </Alert>
       </div>
 
@@ -451,7 +465,7 @@ export default function Practica() {
               </dl>
             </div>
             <p className="mt-5 rounded-lg bg-brand-50 px-4 py-3 text-xs text-brand-900">
-              El análisis visual ocurre dentro de tu navegador. La cámara no se graba, no se almacena y ningún video sale de tu dispositivo. Solo se conservan métricas agregadas si tienes una cuenta.
+              El análisis visual ocurre dentro de tu navegador. El análisis no guarda imágenes: solo se conservan métricas agregadas si tienes una cuenta.
             </p>
           </Card>
 
@@ -510,12 +524,6 @@ export default function Practica() {
                 ) : (
                   <span className="text-slate-400">Tu discurso aparecerá aquí mientras hablas.</span>
                 )}
-              </div>
-            )}
-            {audioUrl && (
-              <div className="mt-5">
-                <p className="mb-2 text-xs text-slate-500">Escúchate: este audio solo existe en esta pestaña y no se envía ni se guarda.</p>
-                <audio src={audioUrl} controls className="w-full" />
               </div>
             )}
           </Card>

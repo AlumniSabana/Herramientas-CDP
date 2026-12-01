@@ -88,6 +88,11 @@ export class MotorVisual {
 
   constructor(private on: { estado(t: string, tono: Tono): void; pista(t: string): void; vivo(v: Vivo): void }) {}
 
+  /** Flujo de la cámara mientras está abierta (para grabar el intento si la persona lo decide). */
+  get pistaVideo(): MediaStream | null {
+    return this.stream;
+  }
+
   /** Pide permiso, muestra la vista previa y arranca el muestreo. Devuelve true si quedó midiendo. */
   async iniciar(video: HTMLVideoElement): Promise<boolean> {
     this.cara = [];

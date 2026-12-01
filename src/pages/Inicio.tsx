@@ -20,7 +20,7 @@ const HERRAMIENTAS = [
     titulo: "Estudio de Pitch",
     texto:
       "Practica tu pitch en voz alta contra el reloj y recibe un reporte con lo que se puede medir: duración, ritmo, fluidez, estructura, concreción, cierre y presencia visual.",
-    puntos: ["Reporte inmediato", "Muletillas y ritmo", "Práctica con cámara opcional", "El audio nunca se almacena"],
+    puntos: ["Reporte inmediato", "Muletillas y ritmo", "Práctica con cámara opcional", "Guardar tu intento es opcional"],
     cta: "Practicar mi pitch",
     icono: (
       <>
@@ -137,7 +137,7 @@ export default function Inicio() {
         <div className="rounded-2xl bg-brand-50 px-8 py-10 sm:px-12">
           <h2 className="text-2xl">Tu información es tuya</h2>
           <p className="mt-3 max-w-3xl text-slate-700">
-            La grabación de audio nunca se envía ni se almacena. Lo que escribes en tu portafolio solo lo lee quien lo escribe; el Centro ve únicamente cifras de avance. Las observaciones con inteligencia artificial se generan solo cuando tú las pides.
+            Tu grabación solo se guarda si, al terminar un pitch, tú eliges guardarla (máximo dos intentos) y solo tú puedes verla. Lo que escribes en tu portafolio solo lo lee quien lo escribe; el Centro ve únicamente cifras de avance. Las observaciones con inteligencia artificial se generan solo cuando tú las pides.
           </p>
         </div>
       </Contenedor>

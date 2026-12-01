@@ -47,5 +47,5 @@ legacy/                         versión anterior en HTML, solo de referencia
 - En el navegador solo va la clave **publicable**. La `sb_secret_…` nunca se usa en este repositorio. La clave de Gemini (una sola, `GEMINI_API_KEY`) vive en los secretos de las Edge Functions.
 - La seguridad real son las políticas RLS: cada persona solo lee lo suyo. El borrador del portafolio no lo lee ni el administrador; el consolidado usa vistas que solo exponen cifras.
 - La sesión se guarda en `sessionStorage`: se cierra al cerrar la pestaña (equipos compartidos del campus).
-- El audio del pitch nunca sale del navegador.
+- El audio y el video del pitch solo salen del navegador si la persona decide guardar un intento (máximo 2 por persona, bucket privado `pitch-media`; ver `supabase/migrations/20261201000000_pitch_media.sql`). Ni el administrador puede verlos.
 - Las observaciones de IA del portafolio señalan problemas; no redactan el texto por la persona. No cambiar esa regla.

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase, mensajeDeError } from "@/lib/supabase";
+import { descargarConsolidadoPDF } from "@/lib/pdfConsolidado";
 import { Alert, Badge, Button, Card, Cargando, Eyebrow, Input, PageHeader, Select, Vacio, cx } from "@/components/ui";
 import { fechaCorta, revisionDesdeFila } from "./logica";
 import { RevisionVista } from "./piezas";
@@ -81,6 +82,51 @@ export default function AdminPortafolios() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   };
 
+  const descargarPDF = async () => {
+    const filtros = [fac && "facultad: " + fac, prog && "programa: " + prog, busca.trim() && "búsqueda: " + busca.trim(), centro && "incluye cuentas del Centro"].filter(Boolean).join(" · ");
+    const d = new Date();
+    const p2 = (x: number) => String(x).padStart(2, "0");
+    try {
+      await descargarConsolidadoPDF({
+        titulo: "Consolidado del portafolio",
+        subtitulo: filtros || "Personas que han abierto un portafolio con la sesión iniciada",
+        kpis: [
+          { etiqueta: "Personas", valor: n },
+          { etiqueta: "Programas", valor: new Set(vista.map((x) => x.programa).filter(Boolean)).size },
+          { etiqueta: "Secciones promedio", valor: `${prom((x) => x.hojas_completas).toFixed(1)} de 5` },
+          { etiqueta: "Fichas promedio", valor: prom((x) => x.fichas_completas).toFixed(1) },
+          { etiqueta: "Descargaron el PDF", valor: vista.filter((x) => x.descargado).length },
+          { etiqueta: "Pidieron segunda opinión", valor: new Set(vista.filter((x) => revsDe(x.usuario_id).length).map((x) => x.usuario_id)).size },
+        ],
+        tablas: [
+          {
+            titulo: "Por programa",
+            cabeceras: ["Programa", "Personas", "Secciones promedio", "Fichas promedio", "Descargaron PDF"],
+            filas: porPrograma.map(([k, e]) => [k, String(e.n), (e.sec / e.n).toFixed(1), (e.fic / e.n).toFixed(1), String(e.pdf)]),
+          },
+          {
+            titulo: "Personas",
+            cabeceras: ["Persona", "Facultad", "Programa", "Etapa", "Secciones", "Fichas", "PDF", "2.ª opinión", "Última vez"],
+            filas: vista.map((x) => [
+              x.nombre ? `${x.nombre}\n${x.correo}` : x.correo,
+              x.facultad || "-",
+              x.programa || "-",
+              x.etapa || "-",
+              `${x.hojas_completas} de 5`,
+              `${x.fichas_completas} de ${x.fichas_total}`,
+              x.descargado ? "Sí" : "No",
+              revsDe(x.usuario_id).length ? "Sí" : "No",
+              fechaCorta(x.actualizado_en),
+            ]),
+          },
+        ],
+        archivo: `portafolios-consolidado-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}.pdf`,
+      });
+    } catch (e) {
+      setError("No se pudo generar el PDF: " + (e instanceof Error ? e.message : "error desconocido"));
+    }
+  };
+
   if (!filas) return <Cargando texto="Cargando el consolidado…" />;
 
   const abiertas = abierta ? revsDe(abierta.usuario) : [];
@@ -96,6 +142,9 @@ export default function AdminPortafolios() {
           <>
             <Button onClick={exportar} disabled={!n}>
               Exportar a CSV
+            </Button>
+            <Button variant="secondary" onClick={() => void descargarPDF()} disabled={!n}>
+              Descargar consolidado (PDF)
             </Button>
             <Button variant="secondary" onClick={() => void cargar()}>
               Actualizar

@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Badge, Button, Card, cx, Cargando, Vacio } from "@/components/ui";
 import { FACULTADES } from "@/lib/catalogo";
-import { mmss, semaforoNivel, type NivelSem } from "./analisis";
+import { descargarConsolidadoPDF } from "@/lib/pdfConsolidado";
+import { mmss, semaforoEtiqueta, semaforoNivel, type NivelSem } from "./analisis";
 import { cargarConsolidado, type Consolidado, type RondaAdmin } from "./datos";
 import Diagnostico from "./Diagnostico";
 import { exportarCSV } from "./exportar";
@@ -304,6 +305,42 @@ export default function AdminPitch() {
 
   const visibles = personas.filter((p) => pasa(p.promedio));
 
+  const descargarPDF = async () => {
+    if (!visibles.length) return setAviso("No hay personas para el PDF todavía.");
+    const grupos = new Map<string, Persona[]>();
+    visibles.forEach((p) => grupos.set(p.programa || "Sin programa", [...(grupos.get(p.programa || "Sin programa") ?? []), p]));
+    const num = (v: number | null) => (v == null ? "-" : String(v));
+    const filtros = [centro && "incluye cuentas del Centro", filtro.size > 0 && "semáforo: " + FILTROS.filter((f) => filtro.has(f.k)).map((f) => f.t).join(", ")].filter(Boolean).join(" · ");
+    const d = new Date();
+    const p2 = (n: number) => String(n).padStart(2, "0");
+    try {
+      await descargarConsolidadoPDF({
+        titulo: "Consolidado del Estudio de Pitch",
+        subtitulo: filtros || "Personas que han iniciado sesión al menos una vez",
+        kpis: [{ etiqueta: "Personas", valor: nPersonas }, { etiqueta: "Rondas", valor: total }, { etiqueta: "Facultades", valor: nFac }, { etiqueta: "Puntaje promedio", valor: prom }],
+        tablas: [
+          {
+            titulo: "Por programa",
+            cabeceras: ["Programa", "Personas", "Rondas", "Puntaje promedio"],
+            filas: [...grupos.entries()].sort((a, b) => b[1].length - a[1].length).map(([n, l]) => {
+              const r = resumen(l);
+              return [n, String(r.personas), String(r.rondas), num(r.prom)];
+            }),
+          },
+          {
+            titulo: "Personas",
+            cabeceras: ["Nombre", "Correo", "Programa", "Rondas", "Último puntaje", "Promedio", "Semáforo"],
+            filas: visibles.map((p) => [p.nombre || "-", p.correo, p.programa || "-", String(p.total), num(p.ultimo), num(p.promedio), semaforoEtiqueta(p.promedio)]),
+          },
+        ],
+        archivo: `estudio-de-pitch-consolidado-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}.pdf`,
+      });
+      setAviso("PDF generado. Contiene datos personales: guárdalo en la carpeta restringida de TalentHub UniSabana.");
+    } catch (e) {
+      setAviso("No se pudo generar el PDF: " + (e instanceof Error ? e.message : "error desconocido"));
+    }
+  };
+
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -321,6 +358,7 @@ export default function AdminPitch() {
             Incluir cuentas del Centro
           </label>
           <Button onClick={exportar}>Exportar todo (.csv)</Button>
+          <Button variant="secondary" onClick={() => void descargarPDF()}>Descargar consolidado (PDF)</Button>
           <Button variant="secondary" disabled={cargando} onClick={() => void cargar()}>{cargando ? "Actualizando…" : "Actualizar"}</Button>
         </div>
       </div>

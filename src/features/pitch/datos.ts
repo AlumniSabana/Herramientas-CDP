@@ -4,7 +4,14 @@ import { supabase } from "@/lib/supabase";
 import { normalizarObservaciones, observacionesAPlano, observacionesSerializar, type Obs } from "./observaciones";
 import type { RondaNueva } from "./analisis";
 
-export type Ronda = RondaNueva & { id: string; usuario_id: string; observaciones: string | null };
+export type Ronda = RondaNueva & {
+  id: string;
+  usuario_id: string;
+  observaciones: string | null;
+  media_path: string | null;
+  media_tipo: "audio" | "video" | null;
+  media_bytes: number | null;
+};
 export type RondaAdmin = Ronda & { correo: string; nombre: string; facultad: string; programa: string; es_admin: boolean };
 export type PerfilAdmin = { id: string; correo: string; nombre: string; facultad: string; programa: string; rol: "usuario" | "admin"; creado_en: string; ultimo_acceso: string | null };
 
@@ -23,14 +30,73 @@ export async function guardarRonda(uid: string, r: RondaNueva): Promise<Ronda> {
   return data as Ronda;
 }
 
+// Una fila borrada no arrastra su archivo: primero se retira la grabación, si la tiene.
 export async function borrarRonda(id: string) {
+  const { data } = await supabase.from("rondas").select("media_path").eq("id", id).maybeSingle();
+  if (data?.media_path) await supabase.storage.from(BUCKET).remove([data.media_path]);
   const { error } = await supabase.from("rondas").delete().eq("id", id);
   if (error) throw error;
 }
 
 export async function borrarTodas(uid: string) {
+  const { data } = await supabase.from("rondas").select("media_path").eq("usuario_id", uid).not("media_path", "is", null);
+  const rutas = (data ?? []).map((x) => x.media_path as string);
+  if (rutas.length) await supabase.storage.from(BUCKET).remove(rutas);
   const { error } = await supabase.from("rondas").delete().eq("usuario_id", uid);
   if (error) throw error;
+}
+
+/* ───────── Grabación del intento (opcional, máximo 2 por persona) ─────────
+   Solo se sube si la persona lo pide al terminar. La base impone el tope de 2
+   (política de storage); aquí se borra el más antiguo antes de subir uno nuevo. */
+export const BUCKET = "pitch-media";
+export const MAX_INTENTOS_GUARDADOS = 2;
+export const TOPE_BYTES = 45 * 1024 * 1024; // el bucket admite 50 MB; se deja margen
+
+export type Medio = { blob: Blob; tipo: "audio" | "video" };
+
+/** Intentos con grabación, del más antiguo al más reciente. */
+export const conGrabacion = (rs: Ronda[]) =>
+  rs.filter((r) => r.media_path).sort((a, b) => a.creada_en.localeCompare(b.creada_en));
+
+export const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1).replace(".", ",") + " MB";
+
+export async function quitarGrabacion(r: Pick<Ronda, "id" | "media_path">) {
+  if (!r.media_path) return;
+  const { error } = await supabase.storage.from(BUCKET).remove([r.media_path]);
+  if (error) throw error;
+  const { error: e2 } = await supabase.from("rondas").update({ media_path: null, media_tipo: null, media_bytes: null }).eq("id", r.id);
+  if (e2) throw e2;
+}
+
+/** Sube la grabación de la ronda. Devuelve el intento más antiguo que hubo que borrar, si lo hubo. */
+export async function guardarIntento(uid: string, rondaId: string, medio: Medio, historial: Ronda[]): Promise<Ronda | null> {
+  if (medio.blob.size > TOPE_BYTES) {
+    throw new Error(`La grabación pesa ${mb(medio.blob.size)} y el máximo es ${mb(TOPE_BYTES)}. Practica un pitch más corto.`);
+  }
+  const previas = conGrabacion(historial).filter((r) => r.id !== rondaId);
+  let borrada: Ronda | null = null;
+  while (previas.length >= MAX_INTENTOS_GUARDADOS) {
+    borrada = previas.shift()!;
+    await quitarGrabacion(borrada);
+  }
+  const mime = (medio.blob.type.split(";")[0] || (medio.tipo === "video" ? "video/webm" : "audio/webm")).toLowerCase();
+  const ruta = `${uid}/${rondaId}.${mime.includes("mp4") ? "mp4" : mime.includes("ogg") ? "ogg" : "webm"}`;
+  const { error } = await supabase.storage.from(BUCKET).upload(ruta, medio.blob, { contentType: mime, upsert: true });
+  if (error) throw error;
+  const { error: e2 } = await supabase.from("rondas").update({ media_path: ruta, media_tipo: medio.tipo, media_bytes: medio.blob.size }).eq("id", rondaId);
+  if (e2) {
+    await supabase.storage.from(BUCKET).remove([ruta]);
+    throw e2;
+  }
+  return borrada;
+}
+
+/** Enlace temporal (10 min) para reproducir un intento guardado. */
+export async function urlGrabacion(ruta: string): Promise<string> {
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(ruta, 600);
+  if (error || !data) throw error ?? new Error("No se pudo abrir la grabación.");
+  return data.signedUrl;
 }
 
 export async function guardarObservaciones(id: string, texto: string) {

@@ -195,7 +195,7 @@ export function Registro() {
               Autorizo a la Universidad de La Sabana, a través de <strong>TalentHub UniSabana</strong>, a almacenar y tratar mis datos de uso, la recurrencia de acceso, las transcripciones de mis prácticas, las retroalimentaciones ofrecidas y las cifras de mis reportes, con el fin de mostrarme mi progreso y elaborar estadísticas agregadas del servicio.
             </span>
             <span className="block">
-              Entiendo que el audio no se almacena ni se envía a servidores; que las observaciones con inteligencia artificial se generan únicamente cuando las solicito; que la información es <strong>confidencial</strong> y no se comparte con docentes, empleadores ni terceros, salvo obligación legal; y que puedo consultar, corregir o solicitar la eliminación de mis datos conforme a la{" "}
+              Entiendo que el audio y el video de mis prácticas no se almacenan ni se envían a servidores, salvo hasta dos intentos que yo decida guardar al terminar, que solo yo puedo ver y puedo borrar cuando quiera; que las observaciones con inteligencia artificial se generan únicamente cuando las solicito; que la información es <strong>confidencial</strong> y no se comparte con docentes, empleadores ni terceros, salvo obligación legal; y que puedo consultar, corregir o solicitar la eliminación de mis datos conforme a la{" "}
               <a href={URL_POLITICA} target="_blank" rel="noopener noreferrer" className={enlace}>
                 Política de Tratamiento de Datos Personales
               </a>{" "}

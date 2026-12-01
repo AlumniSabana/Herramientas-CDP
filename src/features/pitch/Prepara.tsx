@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { botonClase, Card, cx, Eyebrow } from "@/components/ui";
+import { Encabezado } from "./Aprende";
 import { mmss, seccionesConTiempo } from "./analisis";
-import { DURACIONES, NOTAS_DUR, TIPOS, type TipoId } from "./contenido";
+import { CRITERIOS, DURACIONES, NOTAS_DUR, TIPOS, type TipoId } from "./contenido";
 import { usePitch } from "./PitchContext";
 
 const OPCION = (activa: boolean) =>
@@ -9,6 +10,14 @@ const OPCION = (activa: boolean) =>
     "rounded-xl border p-4 text-left transition-colors",
     activa ? "border-brand-900 bg-brand-900 text-white shadow-card" : "border-line bg-white hover:border-brand-400 hover:bg-brand-50",
   );
+
+const FUENTES = [
+  "Sabaj, O., Cabezas, P., Varas, G., González-Vergara, C., & Pina-Stranger, Á. (2020). Empirical literature on the business pitch: Classes, critiques and future trends. Journal of Technology Management & Innovation, 15(1), 55–63.",
+  "Servicio Nacional de Aprendizaje (SENA). (2018). Metodología para un pitch efectivo. Dirección de Empleo y Trabajo.",
+  "Vitanova, I. (2023). Emprendedores, ¿cómo lograr un buen pitch frente a sus futuros inversionistas? The Conversation.",
+  "Centro de Español, Universidad de los Andes. ¿Cómo preparar un pitch? LEO — Lectura, Escritura y Oralidad.",
+  "Sanchez-Ruiz, P., Wood, M. S., & Long-Ruboyianes, A. (2021). Persuasive or polarizing? The influence of entrepreneurs' use of ingratiation rhetoric on investor funding decisions. Journal of Business Venturing, 36(4).",
+];
 
 export default function Prepara() {
   const { tipo, elegirTipo, duracion, setDuracion, notas, setNotas } = usePitch();
@@ -87,11 +96,34 @@ export default function Prepara() {
             className="block w-full resize-y rounded-lg border border-slate-300 bg-white px-3.5 py-3 text-sm shadow-sm placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/25"
           />
         </div>
-
-        <div className="mt-8">
-          <Link to="/pitch/practica" className={botonClase("primary", "lg")}>Ir a practicar →</Link>
-        </div>
       </Card>
+
+      <section>
+        <Encabezado eyebrow="Evaluación" titulo="Con qué criterios se juzga un pitch">
+          Trece criterios tomados de la metodología del SENA (2018) y de la literatura consultada. Los primeros siete miran <strong>qué dices</strong>; los últimos seis, <strong>cómo lo dices</strong>. Cuando pidas observaciones con inteligencia artificial en la etapa Reporte, el análisis se hace contra estos mismos criterios.
+        </Encabezado>
+        <div className="grid gap-5 md:grid-cols-2">
+          {CRITERIOS.map((c, i) => (
+            <Card key={c.n} className={c.g === "forma" ? "border-brand-200 bg-brand-50/60" : ""}>
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="text-base">{String(i + 1).padStart(2, "0")}. {c.n}</h3>
+                <span className="shrink-0 rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-semibold text-brand-800">{c.g === "contenido" ? "Qué dices" : "Cómo lo dices"}</span>
+              </div>
+              <p className="mt-2 text-sm text-slate-600">{c.d}</p>
+            </Card>
+          ))}
+        </div>
+        <div className="mt-8 rounded-2xl bg-slate-100 p-6 sm:p-8">
+          <h3 className="text-sm uppercase tracking-wider">Fuentes</h3>
+          <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-600">
+            {FUENTES.map((f) => <li key={f}>{f}</li>)}
+          </ul>
+        </div>
+      </section>
+
+      <div>
+        <Link to="/pitch/practica" className={botonClase("primary", "lg")}>Ir a practicar →</Link>
+      </div>
     </div>
   );
 }

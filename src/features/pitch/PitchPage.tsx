@@ -1,16 +1,18 @@
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { Contenedor, cx } from "@/components/ui";
 import { PitchProvider } from "./PitchContext";
+import Conoce from "./Conoce";
 import Aprende from "./Aprende";
 import Prepara from "./Prepara";
 import Practica from "./Practica";
 import Reporte from "./Reporte";
 
 const ETAPAS = [
-  { to: "/pitch", n: "01", texto: "Aprende", fin: true },
-  { to: "/pitch/prepara", n: "02", texto: "Prepara" },
-  { to: "/pitch/practica", n: "03", texto: "Practica" },
-  { to: "/pitch/reporte", n: "04", texto: "Reporte" },
+  { to: "/pitch", n: "01", texto: "Conoce", fin: true },
+  { to: "/pitch/aprende", n: "02", texto: "Aprende" },
+  { to: "/pitch/prepara", n: "03", texto: "Prepara" },
+  { to: "/pitch/practica", n: "04", texto: "Practica" },
+  { to: "/pitch/reporte", n: "05", texto: "Reporte" },
 ];
 
 export default function PitchPage() {
@@ -42,7 +44,7 @@ export default function PitchPage() {
         </Contenedor>
       </section>
 
-      <nav aria-label="Etapas del entrenamiento" className="sticky top-[72px] z-30 border-b border-line bg-white/95 backdrop-blur">
+      <nav aria-label="Etapas del entrenamiento" className="sticky top-16 z-30 border-b border-line bg-white/95 backdrop-blur">
         <Contenedor className="flex gap-2 overflow-x-auto py-3">
           {ETAPAS.map((e) => (
             <NavLink
@@ -65,7 +67,8 @@ export default function PitchPage() {
 
       <Contenedor className="py-12 sm:py-16">
         <Routes>
-          <Route index element={<Aprende />} />
+          <Route index element={<Conoce />} />
+          <Route path="aprende" element={<Aprende />} />
           <Route path="prepara" element={<Prepara />} />
           <Route path="practica" element={<Practica />} />
           <Route path="reporte" element={<Reporte />} />

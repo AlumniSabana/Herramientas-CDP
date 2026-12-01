@@ -52,7 +52,7 @@ Con sesión iniciada:
 | «Llegaste al tope de 20 observaciones» | Es el tope diario por persona de `observaciones` (`TOPE_DIARIO`, en el código) |
 
 ## Qué se envía y qué no
-- **Observaciones:** métricas de la ronda y la transcripción (hasta 20 000 caracteres), el programa y las rondas anteriores. Nunca audio ni imágenes.
+- **Observaciones:** métricas de la ronda y la transcripción (hasta 20 000 caracteres), el programa y las rondas anteriores. Nunca la grabación ni imágenes.
 - **Revisión del portafolio:** el texto de las fichas, para que el modelo señale problemas. Solo se ejecuta cuando la persona pulsa el botón.
 - **Traducción:** el texto del portafolio.
 

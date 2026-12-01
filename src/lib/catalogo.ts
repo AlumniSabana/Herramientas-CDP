@@ -56,5 +56,5 @@ export const FACULTADES: Record<string, string[]> = {
 
 export const DOMINIO = "@unisabana.edu.co";
 /** Si cambia el texto del acuerdo, sube la versión: se guarda cuál aceptó cada persona. */
-export const ACUERDO_VERSION = "1.1";
+export const ACUERDO_VERSION = "1.2";
 export const URL_POLITICA = "https://www.unisabana.edu.co/politica-de-proteccion-de-datos";

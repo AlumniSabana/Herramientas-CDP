@@ -145,7 +145,7 @@ function Pie() {
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <p>© {new Date().getFullYear()} Universidad de La Sabana · TalentHub UniSabana</p>
         <p className="flex flex-wrap gap-x-5 gap-y-1">
-          <span>El audio nunca se almacena.</span>
+          <span>Audio y video solo se guardan si tú lo eliges.</span>
           <a className="text-brand-700 hover:underline" target="_blank" rel="noopener noreferrer" href="https://www.unisabana.edu.co/politica-de-proteccion-de-datos">
             Política de datos personales
           </a>

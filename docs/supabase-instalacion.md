@@ -18,6 +18,11 @@ Ponlas en `.env` (hay una plantilla en `.env.example`).
 SQL Editor → pega **todo** `supabase/migrations/20261110000000_esquema_inicial.sql` → **Run**.
 Crea tablas, políticas, triggers de registro y las vistas del administrador. Se puede repetir sin perder datos.
 
+## 2b. Guardar intentos del Pitch (audio / video)
+
+SQL Editor → pega **todo** `supabase/migrations/20261201000000_pitch_media.sql` → **Run**.
+Crea el bucket privado `pitch-media` y limita a **2 intentos por persona** desde la base. Plan gratuito: unos 1 GB de almacenamiento en total (revisa los números vigentes en Supabase → Billing); a ~1 MB por intento de audio de 3 min y ~8 MB con video, caben cientos de audios o decenas de videos. Ver el uso en Storage.
+
 ## 3. Autenticación
 
 **Authentication → Sign In / Providers → Email**: deja activado **Confirm email**.

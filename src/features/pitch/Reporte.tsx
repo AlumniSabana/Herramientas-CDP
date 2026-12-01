@@ -6,6 +6,7 @@ import { construirRonda, ejercicioPara, mmss, nivel, trozosConMuletillas, veredi
 import { TIPOS } from "./contenido";
 import { borrarRonda, borrarTodas, guardarObservaciones, guardarRonda, pedirObservaciones } from "./datos";
 import { descargarReportePDF, exportarCSV } from "./exportar";
+import { GuardarIntento, IntentoGuardado } from "./Grabacion";
 import { usePitch } from "./PitchContext";
 import { Chip, FichaRonda, fechaCorta, Negrita, ObservacionesVista, Semaforo, TONO_BARRA, TONO_TEXTO } from "./piezas";
 
@@ -182,7 +183,7 @@ export default function Reporte() {
             ? "Las observaciones las redacta la inteligencia artificial a partir de tu entrega, tu programa y tu historial. Necesitas una cuenta para usarlas."
             : obs
               ? "Redactadas por el servicio de IA de la Universidad a partir de tus cifras, tu transcripción y tu historial. Son orientación de práctica, no una evaluación académica."
-              : "Se enviarán tus cifras, tu transcripción y tu programa académico al servicio de IA de la Universidad para redactar un análisis personalizado. El audio no se envía. Solo ocurre si presionas el botón."}
+              : "Se enviarán tus cifras, tu transcripción y tu programa académico al servicio de IA de la Universidad para redactar un análisis personalizado. Tu grabación no se envía. Solo ocurre si presionas el botón."}
         </p>
         {generando && <p role="status" className="mt-6 text-sm font-medium text-brand-700">Generando análisis personalizado…</p>}
         {errorObs && (
@@ -212,11 +213,13 @@ export default function Reporte() {
 
       <Card>
         <h3 className="text-lg">Lo que dijiste</h3>
-        <p className="mb-4 mt-1 text-sm text-slate-500">Las muletillas detectadas están resaltadas. Se procesó en tu navegador y desaparece al cerrar la pestaña.</p>
+        <p className="mb-4 mt-1 text-sm text-slate-500">Las muletillas detectadas están resaltadas. El texto se procesó en tu navegador y desaparece al cerrar la pestaña.</p>
         <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
           {trozosConMuletillas(res.texto).map((x, i) => (x.mula ? <mark key={i} className="rounded bg-amber-200 px-0.5 text-amber-950">{x.t}</mark> : <span key={i}>{x.t}</span>))}
         </p>
       </Card>
+
+      <GuardarIntento />
 
       <div className="flex flex-wrap gap-3">
         {perfil && !idGuardado && <Button disabled={guardando} onClick={() => void guardar()}>{guardando ? "Guardando…" : "Guardar esta ronda en mi cuenta"}</Button>}
@@ -311,7 +314,7 @@ function Historial() {
               {historial.map((h, i) => (
                 <tr key={h.id}>
                   <td className="px-4 py-3 tabular-nums">{historial.length - i}</td>
-                  <td className="px-4 py-3 tabular-nums">{fechaCorta(h.creada_en)}</td>
+                  <td className="px-4 py-3 tabular-nums">{fechaCorta(h.creada_en)}{h.media_tipo && <span className="ml-2 rounded bg-brand-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-brand-800">{h.media_tipo === "video" ? "video" : "audio"}</span>}</td>
                   <td className="px-4 py-3">{h.tipo_nombre || h.tipo}</td>
                   <td className="px-4 py-3 tabular-nums">{mmss(h.duracion_objetivo)}</td>
                   <td className="px-4 py-3 tabular-nums">{mmss(h.duracion_real)}</td>
@@ -326,6 +329,7 @@ function Historial() {
           </table>
         </div>
       )}
+      {ronda && <IntentoGuardado r={ronda} />}
       {ronda && <FichaRonda r={ronda} />}
     </section>
   );
