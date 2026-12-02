@@ -1,5 +1,6 @@
-import { Link, useNavigate } from "react-router-dom";
-import { Alert, botonClase, Card } from "@/components/ui";
+import { useEffect } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { botonClase, Card, Eyebrow } from "@/components/ui";
 import { Encabezado } from "./Aprende";
 import { TAXONOMIA, TIPOS, type TipoId } from "./contenido";
 import { usePitch } from "./PitchContext";
@@ -7,6 +8,11 @@ import { usePitch } from "./PitchContext";
 export default function Conoce() {
   const { elegirTipo } = usePitch();
   const navegar = useNavigate();
+  const { hash } = useLocation();
+  // React Router no se desplaza solo hacia un #ancla: se hace aquí (p. ej. desde la portada del pitch).
+  useEffect(() => {
+    if (hash) setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  }, [hash]);
   const irAEscenario = (t: TipoId) => {
     elegirTipo(t, true);
     navegar("/pitch/prepara");
@@ -15,8 +21,8 @@ export default function Conoce() {
   return (
     <div className="space-y-20">
       <section>
-        <Encabezado eyebrow="Taxonomía" titulo="Los ocho tipos que reconoce la literatura">
-          Sabaj y colegas (2020) clasifican el pitch según cuatro criterios: <strong>duración</strong>, <strong>audiencia</strong>, <strong>objetivo</strong> y <strong>formato</strong>. De ahí salen ocho tipos que conviene distinguir, porque confundirlos es la causa más común de un pitch que no encaja con la sala.
+        <Encabezado eyebrow="Taxonomía" titulo="Los tipos de pitch">
+          Sabaj y colegas (2020) clasifican el pitch según cuatro criterios: <strong>duración</strong>, <strong>audiencia</strong>, <strong>objetivo</strong> y <strong>formato</strong>. Conviene distinguir estos seis tipos, porque confundirlos es la causa más común de un pitch que no encaja con la sala.
         </Encabezado>
         <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
           <table className="w-full min-w-[56rem] text-left text-sm">
@@ -28,7 +34,7 @@ export default function Conoce() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 align-top">
-              {TAXONOMIA.map((t) => (
+              {TAXONOMIA.filter((t) => t.practica).map((t) => (
                 <tr key={t.tipo}>
                   <td className="px-5 py-4 font-semibold text-brand-900">
                     {t.practica ? (
@@ -49,12 +55,29 @@ export default function Conoce() {
             </tbody>
           </table>
         </div>
-        <Alert className="mt-6">
-          El <strong>pitch deck</strong> y el <strong>video pitch</strong> no son escenarios de práctica oral: el primero es el soporte visual que acompaña al discurso y el segundo es el medio por el que se entrega. Por eso esta herramienta no los cronometra, aunque el guion que armes aquí sirve de base para ambos.
-        </Alert>
+        <div className="mt-12">
+          <Eyebrow className="mb-2">Formatos</Eyebrow>
+          <h3 className="text-2xl">Acompaña tu pitch con diapositivas o genera un formato audiovisual</h3>
+          <div className="mt-6 grid gap-6 md:grid-cols-2">
+            {TAXONOMIA.filter((t) => !t.practica).map((t) => (
+              <Card key={t.tipo}>
+                <h4 className="text-xl">{t.tipo}</h4>
+                <p className="mt-2 text-slate-600">{t.que}</p>
+                <dl className="mt-5 space-y-3 border-t border-slate-100 pt-5 text-sm">
+                  {[["Objetivo", t.objetivo], ["Duración", t.dur], ["Audiencia", t.audiencia], ["Rasgo", t.rasgo]].map(([k, v]) => (
+                    <div key={k} className="grid gap-1 sm:grid-cols-[6rem_1fr]">
+                      <dt className="font-semibold text-brand-900">{k}</dt>
+                      <dd className="text-slate-600">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Card>
+            ))}
+          </div>
+        </div>
       </section>
 
-      <section>
+      <section id="escenarios" className="scroll-mt-32">
         <Encabezado eyebrow="Escenarios de práctica" titulo="Seis escenarios para ensayar">
           El mismo esqueleto, distinta carga. Lo que cambia es qué movimiento se lleva el mayor tiempo y qué espera oír quien está al frente. Cada uno viene con su guion cronometrado en la etapa Prepara.
         </Encabezado>

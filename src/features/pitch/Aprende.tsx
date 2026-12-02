@@ -25,12 +25,12 @@ const NO_ES = [
   "Un texto memorizado palabra por palabra, que se derrumba si te interrumpen.",
 ];
 
-export function Encabezado({ eyebrow, titulo, children }: { eyebrow: string; titulo: string; children: React.ReactNode }) {
+export function Encabezado({ eyebrow, titulo, children }: { eyebrow: string; titulo: string; children?: React.ReactNode }) {
   return (
     <div className="mb-8 max-w-3xl">
       <Eyebrow className="mb-2">{eyebrow}</Eyebrow>
       <h2 className="text-3xl">{titulo}</h2>
-      <p className="mt-3 text-slate-600">{children}</p>
+      {children && <p className="mt-3 text-slate-600">{children}</p>}
     </div>
   );
 }
@@ -87,9 +87,7 @@ export default function Aprende() {
       </section>
 
       <section>
-        <Encabezado eyebrow="Diagnóstico" titulo="Los errores que más cuestan">
-          Aparecen una y otra vez en las asesorías de TalentHub UniSabana. Reconocerlos es la mitad del arreglo.
-        </Encabezado>
+        <Encabezado eyebrow="Diagnóstico" titulo="Reconoce algunos de los errores más típicos en la construcción de un pitch" />
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {ERRORES.map(([t, d]) => (
             <Card key={t}>

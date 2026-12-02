@@ -1,5 +1,5 @@
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
-import { Contenedor, cx } from "@/components/ui";
+import { Link, NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { botonClase, Contenedor, cx } from "@/components/ui";
 import { PitchProvider } from "./PitchContext";
 import Conoce from "./Conoce";
 import Aprende from "./Aprende";
@@ -24,22 +24,27 @@ export default function PitchPage() {
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-300">Estudio digital de producción de pitch con inteligencia artificial</p>
             <h1 className="mt-4 text-4xl text-white sm:text-5xl">
-              Tienes tres minutos. <span className="text-brand-300">Practícalos en voz alta.</span>
+              Tienes unos minutos. <span className="text-brand-300">Haz que tus ideas dejen huella.</span>
             </h1>
             <p className="mt-5 max-w-2xl text-lg text-brand-100">
-              Aprende qué es un pitch y cómo se construye, ensáyalo con cronómetro y guía de ritmo, y recibe un reporte que te dice qué funcionó y qué ajustar antes de la conversación que importa.
+              Aprende qué es un pitch, construye tu primera versión y practícala en voz alta con una guía de ritmo. Recibe un reporte que te ayude a reconocer tus fortalezas y descubrir qué ajustar para comunicar con más claridad, seguridad e impacto.
             </p>
+            <Link to="/pitch/aprende" className={botonClase("onDark", "lg", "mt-8")}>
+              Iniciar mi pitch →
+            </Link>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
-            {[
-              ["6", "escenarios: elevator, comercial, emprendimiento, empleo, proyecto académico y presentación final"],
-              ["1 · 3 · 5 · 10", "formatos de duración, cada uno con su propia estructura"],
-            ].map(([n, t]) => (
-              <div key={n} className="rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur">
-                <p className="text-3xl font-semibold text-white">{n}</p>
-                <p className="mt-2 text-sm text-brand-100">{t}</p>
-              </div>
-            ))}
+            <div className="rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur">
+              <p className="text-sm text-brand-100">Tendrás</p>
+              <Link to="/pitch#escenarios" className="mt-1 block text-2xl font-semibold text-white underline decoration-brand-300 underline-offset-4 hover:text-brand-200">
+                6 escenarios de práctica
+              </Link>
+            </div>
+            <div className="rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur">
+              <p className="text-sm text-brand-100">Podrás elegir en diferentes formatos de duración</p>
+              <p className="mt-1 text-3xl font-semibold text-white">1 · 3 · 5 · 10</p>
+              <p className="mt-1 text-sm text-brand-100">minutos, según la necesidad.</p>
+            </div>
           </div>
         </Contenedor>
       </section>

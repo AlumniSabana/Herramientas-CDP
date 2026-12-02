@@ -86,7 +86,7 @@ export default function Prepara() {
 
         <div className="mt-8 border-t border-slate-100 pt-8">
           <label htmlFor="notas" className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600">Notas de apoyo (opcional)</label>
-          <p className="mb-3 mt-1 text-sm text-slate-600">Escribe tus frases ancla o los datos que no quieres olvidar. Estarán visibles mientras practicas. Se quedan en esta pestaña y no se guardan.</p>
+          <p className="mb-3 mt-1 text-sm text-slate-600">Escribe tus frases ancla o los datos que no quieres olvidar. En la etapa Practica podrás traerlas con un botón, si las quieres a la vista. Se quedan en esta pestaña y no se guardan.</p>
           <textarea
             id="notas"
             value={notas}

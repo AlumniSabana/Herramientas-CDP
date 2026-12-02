@@ -40,6 +40,7 @@ export default function Practica() {
   const [interino, setInterino] = useState("");
   const [manual, setManual] = useState("");
   const [aviso, setAviso] = useState("");
+  const [verNotas, setVerNotas] = useState(false);
   const [cam, setCam] = useState<{ visible: boolean; estado: string; tono: Tono; pista: string; vivo: Vivo | null }>({
     visible: false, estado: "En espera", tono: "normal", pista: "Ubícate dentro del recuadro, a distancia de brazo de la cámara.", vivo: null,
   });
@@ -487,12 +488,21 @@ export default function Practica() {
                 );
               })}
             </ol>
-            {notas.trim() && (
-              <div className="mt-6 border-t border-slate-100 pt-5">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600">Tus notas</p>
-                <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{notas}</p>
-              </div>
-            )}
+            <div className="mt-6 border-t border-slate-100 pt-5">
+              {!notas.trim() ? (
+                <p className="text-sm text-slate-500">No escribiste notas de apoyo en la etapa Prepara. Si las quieres, vuelve a ese paso y escríbelas.</p>
+              ) : verNotas ? (
+                <>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600">Tus notas de práctica</p>
+                    <button onClick={() => setVerNotas(false)} className="text-xs font-semibold text-slate-500 hover:text-brand-700 hover:underline">Ocultar</button>
+                  </div>
+                  <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{notas}</p>
+                </>
+              ) : (
+                <Button variant="secondary" size="sm" onClick={() => setVerNotas(true)}>Traer mis notas de práctica</Button>
+              )}
+            </div>
           </Card>
 
           <Card>
