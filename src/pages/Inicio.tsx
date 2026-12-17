@@ -126,7 +126,7 @@ export default function Inicio() {
         <div className="rounded-2xl bg-brand-50 px-8 py-10 sm:px-12">
           <h2 className="text-2xl">Tu información es tuya</h2>
           <p className="mt-3 max-w-3xl text-slate-700">
-            Tu grabación solo se guarda si, al terminar un pitch, tú eliges guardarla (máximo dos intentos) y solo tú puedes verla. Lo que escribes en tu portafolio solo lo lee quien lo escribe; el Centro ve únicamente cifras de avance. Las observaciones con inteligencia artificial se generan solo cuando tú las pides.
+            Tu grabación solo se guarda si, al terminar un pitch, tú eliges guardarla (máximo tres intentos) y solo tú puedes verla, salvo quien tú elijas con tu código de 6 dígitos. Lo que escribes en tu portafolio solo lo lee quien lo escribe; el Centro ve únicamente cifras de avance. Las observaciones con inteligencia artificial se generan solo cuando tú las pides.
           </p>
         </div>
       </Contenedor>

@@ -11,6 +11,7 @@ import MiCuenta from "@/pages/MiCuenta";
 // Cada herramienta se carga cuando se abre: el analizador de cámara y el generador de PDF pesan.
 const PitchPage = lazy(() => import("@/features/pitch/PitchPage"));
 const PortafolioPage = lazy(() => import("@/features/portafolio/PortafolioPage"));
+const Revisar = lazy(() => import("@/features/pitch/Revisar"));
 const AdminLayout = lazy(() => import("@/pages/admin/AdminLayout"));
 const AdminPersonas = lazy(() => import("@/pages/admin/AdminPersonas"));
 const AdminPitch = lazy(() => import("@/features/pitch/AdminPitch"));
@@ -30,6 +31,7 @@ export default function App() {
 
           <Route element={<RequireAuth />}>
             <Route path="cuenta" element={<MiCuenta />} />
+            <Route path="revisar" element={<Revisar />} />
             <Route path="portafolio/*" element={<PortafolioPage />} />
           </Route>
 

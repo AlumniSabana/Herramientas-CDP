@@ -46,11 +46,11 @@ export async function borrarTodas(uid: string) {
   if (error) throw error;
 }
 
-/* ───────── Grabación del intento (opcional, máximo 2 por persona) ─────────
-   Solo se sube si la persona lo pide al terminar. La base impone el tope de 2
-   (política de storage); aquí se borra el más antiguo antes de subir uno nuevo. */
+/* ───────── Grabación del intento (opcional, máximo 3 por persona) ─────────
+   Solo se sube si la persona lo pide al terminar. La base impone el tope de 3
+   (política de storage); aquí se borra el que la persona elija antes de subir uno nuevo. */
 export const BUCKET = "pitch-media";
-export const MAX_INTENTOS_GUARDADOS = 2;
+export const MAX_INTENTOS_GUARDADOS = 3;
 export const TOPE_BYTES = 45 * 1024 * 1024; // el bucket admite 50 MB; se deja margen
 
 export type Medio = { blob: Blob; tipo: "audio" | "video" };
@@ -69,15 +69,16 @@ export async function quitarGrabacion(r: Pick<Ronda, "id" | "media_path">) {
   if (e2) throw e2;
 }
 
-/** Sube la grabación de la ronda. Devuelve el intento más antiguo que hubo que borrar, si lo hubo. */
-export async function guardarIntento(uid: string, rondaId: string, medio: Medio, historial: Ronda[]): Promise<Ronda | null> {
+/** Sube la grabación de la ronda. Si ya hay 3 guardadas, `reemplazar` (elegida por la persona) se borra antes. */
+export async function guardarIntento(uid: string, rondaId: string, medio: Medio, historial: Ronda[], reemplazar?: Ronda): Promise<Ronda | null> {
   if (medio.blob.size > TOPE_BYTES) {
     throw new Error(`La grabación pesa ${mb(medio.blob.size)} y el máximo es ${mb(TOPE_BYTES)}. Practica un pitch más corto.`);
   }
   const previas = conGrabacion(historial).filter((r) => r.id !== rondaId);
   let borrada: Ronda | null = null;
-  while (previas.length >= MAX_INTENTOS_GUARDADOS) {
-    borrada = previas.shift()!;
+  if (previas.length >= MAX_INTENTOS_GUARDADOS) {
+    if (!reemplazar || !previas.some((r) => r.id === reemplazar.id)) throw new Error("Elige cuál de tus intentos guardados quieres borrar.");
+    borrada = reemplazar;
     await quitarGrabacion(borrada);
   }
   const mime = (medio.blob.type.split(";")[0] || (medio.tipo === "video" ? "video/webm" : "audio/webm")).toLowerCase();
@@ -101,6 +102,57 @@ export async function urlGrabacion(ruta: string): Promise<string> {
 
 export async function guardarObservaciones(id: string, texto: string) {
   const { error } = await supabase.from("rondas").update({ observaciones: texto }).eq("id", id);
+  if (error) throw error;
+}
+
+/* ───────── Compartir con un docente por código de 6 dígitos ─────────
+   Quien canjea el código ve solo a esa persona (política RLS por vínculo, ver
+   20261210000000_pitch_compartir.sql). */
+export type Estudiante = { id: string; nombre: string; correo: string; facultad: string; programa: string };
+
+export async function miCodigo(uid: string): Promise<string> {
+  const { data, error } = await supabase.from("perfiles").select("codigo_compartir").eq("id", uid).single();
+  if (error) throw error;
+  return data.codigo_compartir as string;
+}
+
+export async function renovarCodigo(): Promise<string> {
+  const { data, error } = await supabase.rpc("renovar_codigo");
+  if (error) throw error;
+  return data as string;
+}
+
+export async function canjearCodigo(codigo: string): Promise<string> {
+  const { data, error } = await supabase.rpc("canjear_codigo", { p_codigo: codigo });
+  if (error) throw error;
+  return data as string;
+}
+
+/** Cuántas personas ven mis rondas ahora. */
+export async function contarRevisores(uid: string): Promise<number> {
+  const { count, error } = await supabase.from("pitch_revisores").select("*", { count: "exact", head: true }).eq("estudiante_id", uid);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+export async function retirarAcceso(uid: string) {
+  const { error } = await supabase.from("pitch_revisores").delete().eq("estudiante_id", uid);
+  if (error) throw error;
+}
+
+/** Estudiantes cuyo código canjeé. */
+export async function listarEstudiantes(uid: string): Promise<Estudiante[]> {
+  const v = await supabase.from("pitch_revisores").select("estudiante_id").eq("revisor_id", uid);
+  if (v.error) throw v.error;
+  const ids = (v.data ?? []).map((x) => x.estudiante_id as string);
+  if (!ids.length) return [];
+  const p = await supabase.from("perfiles").select("id, nombre, correo, facultad, programa").in("id", ids);
+  if (p.error) throw p.error;
+  return (p.data ?? []) as Estudiante[];
+}
+
+export async function dejarDeRevisar(uid: string, estudianteId: string) {
+  const { error } = await supabase.from("pitch_revisores").delete().eq("revisor_id", uid).eq("estudiante_id", estudianteId);
   if (error) throw error;
 }
 

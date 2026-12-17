@@ -46,7 +46,7 @@ const iniciales = (nombre: string, correo: string) =>
 function Menu({ onNavegar }: { onNavegar?: () => void }) {
   const { session, perfil, esAdmin } = useAuth();
   const enlaces: Enlace[] = [...PUBLICOS];
-  if (session) enlaces.push({ to: "/cuenta", texto: "Mi cuenta", icono: "cuenta" });
+  if (session) enlaces.push({ to: "/revisar", texto: "Revisar un pitch", icono: "pitch" }, { to: "/cuenta", texto: "Mi cuenta", icono: "cuenta" });
   if (esAdmin) enlaces.push({ to: "/admin", texto: "Administración", icono: "admin" });
 
   return (

@@ -21,7 +21,12 @@ Crea tablas, políticas, triggers de registro y las vistas del administrador. Se
 ## 2b. Guardar intentos del Pitch (audio / video)
 
 SQL Editor → pega **todo** `supabase/migrations/20261201000000_pitch_media.sql` → **Run**.
-Crea el bucket privado `pitch-media` y limita a **2 intentos por persona** desde la base. Plan gratuito: unos 1 GB de almacenamiento en total (revisa los números vigentes en Supabase → Billing); a ~1 MB por intento de audio de 3 min y ~8 MB con video, caben cientos de audios o decenas de videos. Ver el uso en Storage.
+Crea el bucket privado `pitch-media` y limita a **2 intentos por persona** (la migración 2c lo sube a 3) desde la base. Plan gratuito: unos 1 GB de almacenamiento en total (revisa los números vigentes en Supabase → Billing); a ~1 MB por intento de audio de 3 min y ~8 MB con video, caben cientos de audios o decenas de videos. Ver el uso en Storage.
+
+## 2c. Compartir el pitch con un docente (código de 6 dígitos)
+
+Después de 2b: SQL Editor → pega **todo** `supabase/migrations/20261210000000_pitch_compartir.sql` → **Run**.
+Da a cada persona un código de 6 dígitos, crea los vínculos docente ↔ estudiante (quien canjea un código ve solo a esa persona), limita a 8 códigos errados por hora y sube a **3** el tope de intentos con grabación. Después corre también `supabase/migrations/20261211000000_pitch_media_arreglo.sql`: sin él, guardar un intento falla con «The database schema is invalid or incompatible» (la política de subida se llamaba a sí misma). Cada persona ve su código en Estudio de Pitch → Reporte; quien revisa entra por «Revisar un pitch» (`/revisar`).
 
 ## 3. Autenticación
 

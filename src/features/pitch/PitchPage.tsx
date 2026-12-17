@@ -29,9 +29,14 @@ export default function PitchPage() {
             <p className="mt-5 max-w-2xl text-lg text-brand-100">
               Aprende qué es un pitch, construye tu primera versión y practícala en voz alta con una guía de ritmo. Recibe un reporte que te ayude a reconocer tus fortalezas y descubrir qué ajustar para comunicar con más claridad, seguridad e impacto.
             </p>
-            <Link to="/pitch/aprende" className={botonClase("onDark", "lg", "mt-8")}>
-              Iniciar mi pitch →
-            </Link>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link to="/pitch/aprende" className={botonClase("onDark", "lg")}>
+                Iniciar mi pitch →
+              </Link>
+              <Link to="/revisar" className={botonClase("ghost", "lg", "border border-white/40 text-white hover:bg-white/10")}>
+                Revisar Pitch
+              </Link>
+            </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
             <div className="rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur">

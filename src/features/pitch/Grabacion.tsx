@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Alert, Badge, Button, Card } from "@/components/ui";
 import { conGrabacion, guardarIntento, mb, MAX_INTENTOS_GUARDADOS, quitarGrabacion, urlGrabacion, type Ronda } from "./datos";
@@ -8,7 +8,7 @@ import { fechaCorta } from "./piezas";
 const mensaje = (e: unknown) => (e instanceof Error ? e.message : (e as { message?: string })?.message ?? "error desconocido");
 
 /** Reproductor de audio o video con la fuente que se le pase. */
-function Reproductor({ src, tipo }: { src: string; tipo: "audio" | "video" }) {
+export function Reproductor({ src, tipo }: { src: string; tipo: "audio" | "video" }) {
   return tipo === "video" ? (
     <video src={src} controls playsInline className="max-h-96 w-full rounded-lg bg-black" />
   ) : (
@@ -23,15 +23,23 @@ export function GuardarIntento() {
   const [estado, setEstado] = useState<"decidiendo" | "subiendo" | "guardado">("decidiendo");
   const [error, setError] = useState("");
   const [borrada, setBorrada] = useState<Ronda | null>(null);
+  const [elegida, setElegida] = useState("");
 
   const medio = reporte?.medio ?? null;
-  const url = useMemo(() => (medio ? URL.createObjectURL(medio.blob) : null), [medio]);
-  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
+  // El enlace se crea y se revoca en el mismo efecto: con useMemo, React (StrictMode) revocaba
+  // el enlace al remontar y el video quedaba sin fuente.
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!medio) return;
+    const u = URL.createObjectURL(medio.blob);
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [medio]);
 
   if (estado === "guardado") {
     return (
       <Alert tono="ok">
-        Intento guardado.{borrada ? ` Se borró el más antiguo, del ${fechaCorta(borrada.creada_en)}.` : ""} Lo encuentras en tu historial, más abajo.
+        Intento guardado.{borrada ? ` Se borró el del ${fechaCorta(borrada.creada_en)}.` : ""} Lo encuentras en tu historial, más abajo.
       </Alert>
     );
   }
@@ -45,7 +53,7 @@ export function GuardarIntento() {
     setEstado("subiendo");
     setError("");
     try {
-      setBorrada(await guardarIntento(perfil.id, reporte.idGuardado, medio, historial));
+      setBorrada(await guardarIntento(perfil.id, reporte.idGuardado, medio, historial, previas.find((r) => r.id === elegida)));
       setReporte((r) => (r ? { ...r, medio: null } : r));
       await recargarHistorial();
       setEstado("guardado");
@@ -62,21 +70,29 @@ export function GuardarIntento() {
         <Badge>{medio.tipo === "video" ? "Audio y video" : "Solo audio"} · {mb(medio.blob.size)}</Badge>
       </div>
       <p className="mt-3 text-sm text-slate-600">
-        Escúchate{medio.tipo === "video" ? " y mírate" : ""} ahora y decide. Si lo guardas, queda en tu cuenta para que puedas volver a analizarlo; <strong>solo tú puedes verlo</strong>. Si no, se descarta al salir de esta página. Se guardan máximo {MAX_INTENTOS_GUARDADOS} intentos por persona.
+        Escúchate{medio.tipo === "video" ? " y mírate" : ""} ahora y decide. Si lo guardas, queda en tu cuenta para que puedas volver a analizarlo; <strong>solo tú puedes verlo</strong>, salvo la persona a la que le des tu código. Si no, se descarta al salir de esta página. Se guardan máximo {MAX_INTENTOS_GUARDADOS} intentos por persona.
       </p>
       <div className="mt-5">
         <Reproductor src={url} tipo={medio.tipo} />
       </div>
       {lleno && (
-        <Alert tono="warn" className="mt-5">
-          Ya tienes {MAX_INTENTOS_GUARDADOS} intentos guardados. Si guardas este, <strong>se borrará el más antiguo</strong> (el del {fechaCorta(previas[0].creada_en)}).
-        </Alert>
+        <fieldset className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-4">
+          <legend className="px-2 text-sm font-semibold text-amber-900">Ya tienes {MAX_INTENTOS_GUARDADOS} intentos guardados. ¿Cuál quieres borrar para guardar este?</legend>
+          <div className="space-y-2">
+            {previas.map((r) => (
+              <label key={r.id} className="flex cursor-pointer items-center gap-3 rounded-lg bg-white p-3 text-sm">
+                <input type="radio" name="borrar" className="size-4 accent-brand-700" checked={elegida === r.id} onChange={() => setElegida(r.id)} />
+                <span>{fechaCorta(r.creada_en)} · {r.tipo_nombre || r.tipo} · puntaje {r.puntaje} · {r.media_tipo === "video" ? "audio y video" : "audio"}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
       )}
       {error && <Alert tono="error" className="mt-5">{error}</Alert>}
       {!reporte.idGuardado && <p className="mt-5 text-sm text-slate-500">Primero hay que guardar la ronda en tu cuenta; usa el botón de más abajo.</p>}
       <div className="mt-6 flex flex-wrap gap-3">
-        <Button disabled={estado === "subiendo" || !reporte.idGuardado} onClick={() => void guardar()}>
-          {estado === "subiendo" ? "Guardando…" : lleno ? "Guardar y borrar el más antiguo" : "Guardar este intento"}
+        <Button disabled={estado === "subiendo" || !reporte.idGuardado || (lleno && !elegida)} onClick={() => void guardar()}>
+          {estado === "subiendo" ? "Guardando…" : lleno ? "Borrar el elegido y guardar este" : "Guardar este intento"}
         </Button>
         <Button variant="secondary" disabled={estado === "subiendo"} onClick={() => setReporte((r) => (r ? { ...r, medio: null } : r))}>
           No guardar

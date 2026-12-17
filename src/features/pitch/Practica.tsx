@@ -376,7 +376,7 @@ export default function Practica() {
         <p className="mt-3 text-slate-600">Cuando presiones iniciar, empieza a hablar. La guía de la derecha te muestra en qué sección deberías estar según el reloj — úsala de reojo, no la leas.</p>
         {llenos && (
           <Alert tono="warn" className="mt-6">
-            <strong>Ya tienes {MAX_INTENTOS_GUARDADOS} intentos guardados</strong> (el máximo por ahora). Si al terminar decides guardar este, <strong>se borrará el más antiguo</strong>, el del {fechaCorta(guardados[0].creada_en)}. Puedes borrar uno antes desde tu historial en la etapa Reporte, o no guardar este.
+            <strong>Ya tienes {MAX_INTENTOS_GUARDADOS} intentos guardados</strong> (el máximo por ahora). Si al terminar decides guardar este, <strong>te preguntaremos cuál de los tres quieres borrar</strong>. También puedes borrar uno antes desde tu historial en la etapa Reporte, o no guardar este.
           </Alert>
         )}
         <Alert className="mt-6">

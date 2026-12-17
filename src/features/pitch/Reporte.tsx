@@ -6,6 +6,7 @@ import { construirRonda, ejercicioPara, mmss, nivel, trozosConMuletillas, veredi
 import { TIPOS } from "./contenido";
 import { borrarRonda, borrarTodas, guardarObservaciones, guardarRonda, pedirObservaciones } from "./datos";
 import { descargarReportePDF, exportarCSV } from "./exportar";
+import Compartir from "./Compartir";
 import { GuardarIntento, IntentoGuardado } from "./Grabacion";
 import { usePitch } from "./PitchContext";
 import { Chip, FichaRonda, fechaCorta, Negrita, ObservacionesVista, Semaforo, TONO_BARRA, TONO_TEXTO } from "./piezas";
@@ -331,6 +332,7 @@ function Historial() {
       )}
       {ronda && <IntentoGuardado r={ronda} />}
       {ronda && <FichaRonda r={ronda} />}
+      <Compartir />
     </section>
   );
 }

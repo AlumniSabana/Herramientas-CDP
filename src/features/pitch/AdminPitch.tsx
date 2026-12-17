@@ -2,7 +2,7 @@
    El navegador oculta el panel, pero quien manda es la base: las vistas rondas_admin y perfiles_admin
    devuelven cero filas a quien no tiene el rol. */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Badge, Button, Card, cx, Cargando, Vacio } from "@/components/ui";
+import { Alert, Badge, Button, Card, cx, Cargando, Input, Select, Vacio } from "@/components/ui";
 import { FACULTADES } from "@/lib/catalogo";
 import { descargarConsolidadoPDF } from "@/lib/pdfConsolidado";
 import { mmss, semaforoEtiqueta, semaforoNivel, type NivelSem } from "./analisis";
@@ -56,7 +56,7 @@ const FILTROS: { k: NivelSem; t: string }[] = [
 ];
 const VALOR_FILTRO: Record<NivelSem, number | null> = { revisa: 30, ajusta: 60, bien: 90, nada: null };
 
-type Pestana = "personas" | "programas" | "diagnostico";
+type Pestana = "personas" | "intentos" | "programas" | "diagnostico";
 
 export default function AdminPitch() {
   const [datos, setDatos] = useState<Consolidado | null>(null);
@@ -70,6 +70,8 @@ export default function AdminPitch() {
   const [prog, setProg] = useState("");
   const [aviso, setAviso] = useState("");
   const [centro, setCentro] = useState(false);
+  const [busca, setBusca] = useState("");
+  const [facBusca, setFacBusca] = useState("");
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -303,7 +305,24 @@ export default function AdminPitch() {
     );
   };
 
-  const visibles = personas.filter((p) => pasa(p.promedio));
+  // Búsqueda por nombre, correo o programa, más facultad. Vale para «Personas» y para «Intentos».
+  const q = norm(busca);
+  const coincide = (x: { nombre: string; correo: string; facultad: string; programa: string }) =>
+    (!facBusca || igual(x.facultad, facBusca)) && (!q || norm(`${x.nombre} ${x.correo} ${x.programa} ${x.facultad}`).includes(q));
+  const facultadesBusca = [...new Set([...nombresFac, ...personas.map((p) => p.facultad)].filter(Boolean))].sort();
+  const Buscador = (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Input label="Buscar" placeholder="Nombre, correo o programa" value={busca} onChange={(e) => setBusca(e.target.value)} />
+      <Select label="Facultad" value={facBusca} onChange={(e) => setFacBusca(e.target.value)}>
+        <option value="">Todas</option>
+        {facultadesBusca.map((f) => <option key={f}>{f}</option>)}
+      </Select>
+    </div>
+  );
+  const intentos = datos.rondas.filter(coincide);
+  const verIntento = intentos.find((r) => r.id === rondaAbierta);
+
+  const visibles = personas.filter((p) => pasa(p.promedio) && coincide(p));
 
   const descargarPDF = async () => {
     if (!visibles.length) return setAviso("No hay personas para el PDF todavía.");
@@ -381,15 +400,16 @@ export default function AdminPitch() {
       </dl>
 
       <div role="tablist" aria-label="Vistas del consolidado" className="flex gap-2 border-b border-line">
-        {([["personas", "Personas"], ["programas", "Por programa"], ["diagnostico", "Diagnóstico de IA"]] as [Pestana, string][]).map(([k, t]) => (
+        {([["personas", "Personas"], ["intentos", "Todos los intentos"], ["programas", "Por programa"], ["diagnostico", "Diagnóstico de IA"]] as [Pestana, string][]).map(([k, t]) => (
           <button key={k} role="tab" aria-selected={pestana === k} onClick={() => setPestana(k)} className={cx("-mb-px border-b-2 px-5 py-3 text-sm font-semibold transition-colors", pestana === k ? "border-brand-900 text-brand-900" : "border-transparent text-slate-500 hover:text-brand-700")}>{t}</button>
         ))}
       </div>
 
       {pestana === "personas" && (
         <div className="space-y-6">
+          {Buscador}
           {Filtro}
-          {filtro.size > 0 && <p className="text-sm text-slate-500">Mostrando {visibles.length} de {personas.length} {personas.length === 1 ? "persona" : "personas"}</p>}
+          {(filtro.size > 0 || busca || facBusca) && <p className="text-sm text-slate-500">Mostrando {visibles.length} de {personas.length} {personas.length === 1 ? "persona" : "personas"}</p>}
           <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
             <table className="w-full min-w-[44rem] text-left text-sm">
               <thead className="bg-brand-50 text-xs uppercase tracking-wider text-brand-800">
@@ -410,6 +430,33 @@ export default function AdminPitch() {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+      {pestana === "intentos" && (
+        <div className="space-y-6">
+          {Buscador}
+          <p className="text-sm text-slate-500">Mostrando {intentos.length} de {datos.rondas.length} intentos.</p>
+          <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
+            <table className="w-full min-w-[46rem] text-left text-sm">
+              <thead className="bg-brand-50 text-xs uppercase tracking-wider text-brand-800">
+                <tr>{["Persona", "Facultad", "Fecha", "Escenario", "Real", "Puntaje", ""].map((h, i) => <th key={i} className="px-4 py-4 font-bold">{h}</th>)}</tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {intentos.length ? intentos.map((r) => (
+                  <tr key={r.id} className={cx("cursor-pointer hover:bg-brand-50/60", rondaAbierta === r.id && "bg-brand-50")} onClick={() => setRondaAbierta(rondaAbierta === r.id ? null : r.id)}>
+                    <td className="px-4 py-3">{r.nombre || r.correo}<div className="text-xs text-slate-500">{r.correo}</div></td>
+                    <td className="px-4 py-3">{r.facultad || "—"}</td>
+                    <td className="px-4 py-3 tabular-nums">{fechaCorta(r.creada_en)}</td>
+                    <td className="px-4 py-3">{r.tipo_nombre || r.tipo}</td>
+                    <td className="px-4 py-3 tabular-nums">{mmss(r.duracion_real)}</td>
+                    <td className="px-4 py-3"><Semaforo valor={r.puntaje} /></td>
+                    <td className="px-4 py-3 font-semibold text-brand-600">{rondaAbierta === r.id ? "Cerrar" : "Leer"}</td>
+                  </tr>
+                )) : <tr><td colSpan={7} className="px-4 py-6 text-slate-500">Ningún intento coincide con la búsqueda.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          {verIntento && <FichaRonda r={verIntento} />}
         </div>
       )}
       {pestana === "programas" && vistaProgramas()}

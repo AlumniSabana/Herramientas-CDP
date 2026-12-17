@@ -5,7 +5,7 @@ Plataforma web de la Universidad de La Sabana con dos herramientas de empleabili
 | Herramienta | Qué hace |
 |---|---|
 | **Construye tu portafolio** | Guía por las cinco secciones de un portafolio, adaptadas al programa académico. Se guarda en la cuenta, tiene segunda opinión con IA, traducción al inglés y descarga en PDF. |
-| **Estudio de Pitch** | Ensayo de pitch en voz alta contra el reloj, con reporte de ritmo, muletillas, estructura, concreción, cierre y presencia visual (cámara opcional). Se puede guardar el intento (máximo 2 por persona). |
+| **Estudio de Pitch** | Ensayo de pitch en voz alta contra el reloj, con reporte de ritmo, muletillas, estructura, concreción, cierre y presencia visual (cámara opcional). Se puede guardar el intento (máximo 3 por persona) y compartir las rondas con un docente mediante un código de 6 dígitos. |
 
 Además hay un **panel de administración** (rol `admin`) con consolidados de personas, portafolios y pitch, exportables a CSV y PDF.
 
@@ -100,7 +100,7 @@ legacy/                           versión anterior en HTML; solo referencia, se
 | `/` | Pública |
 | `/ingresar`, `/registro` | Públicas (redirigen si ya hay sesión) |
 | `/pitch`, `/pitch/aprende`, `/prepara`, `/practica`, `/reporte` | Públicas: sin cuenta se practica pero **no se guarda nada** |
-| `/portafolio/*`, `/cuenta` | Requieren sesión (`RequireAuth`) |
+| `/portafolio/*`, `/cuenta`, `/revisar` | Requieren sesión (`RequireAuth`) |
 | `/admin`, `/admin/portafolios`, `/admin/pitch` | Solo rol `admin` (`RequireAdmin`) |
 
 ### Datos (Supabase)
@@ -109,6 +109,7 @@ Se corren **en orden**, completas, en el SQL Editor (son idempotentes):
 
 1. `20261110000000_esquema_inicial.sql`: perfiles, rondas, portafolios, revisiones de IA, triggers de registro (dominio institucional y acuerdo), RLS y vistas de administración.
 2. `20261201000000_pitch_media.sql`: columnas y bucket privado `pitch-media` para guardar intentos, con tope de 2 por persona impuesto desde la base.
+3. `20261210000000_pitch_compartir.sql`: código de 6 dígitos por persona, vínculos docente ↔ estudiante, canje con límite de intentos y tope de 3 grabaciones.
 
 | Tabla | Contenido |
 |---|---|
@@ -148,7 +149,7 @@ Opcional: `ANTHROPIC_MODELO` (por defecto `claude-sonnet-5-5`). Las tres exigen 
 ### Privacidad (requisitos de diseño)
 
 - Sin cuenta no se guarda nada, en ninguna parte.
-- El audio y el video del pitch solo salen del navegador si la persona decide **guardar un intento** al terminar (máximo 2; solo ella puede verlos; se pueden borrar).
+- El audio y el video del pitch solo salen del navegador si la persona decide **guardar un intento** al terminar (máximo 3; se pueden borrar). Solo ella los ve, salvo quien reciba su código de 6 dígitos: ese vínculo es uno a uno y ella puede retirarlo.
 - La cámara se analiza en el navegador y no se toman capturas; lo único que se guarda siempre son cifras agregadas.
 - Las observaciones y revisiones con IA se generan **solo cuando la persona las pide**. Enviarlas implica transferencia internacional de datos al proveedor: requiere visto bueno de protección de datos.
 - Si cambia el texto del acuerdo del registro, sube `ACUERDO_VERSION` en `src/lib/catalogo.ts` (hoy `1.2`).
