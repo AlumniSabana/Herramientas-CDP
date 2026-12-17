@@ -7,13 +7,12 @@
 // proyecto: nunca llega al navegador.
 //
 // Desplegar (la misma clave que usan «traducir» y «revisar-portafolio»):
-//   supabase secrets set GEMINI_API_KEY=...
+//   supabase secrets set ANTHROPIC_API_KEY=...
 //   supabase functions deploy observaciones
 // ============================================================
 
-const MODELO = Deno.env.get("GEMINI_MODELO") ?? "gemini-3.7-flash";
-// Con margen: los modelos con razonamiento gastan parte del tope pensando.
-const MAX_TOKENS = 4096;
+const MODELO = Deno.env.get("ANTHROPIC_MODELO") ?? "claude-sonnet-5-5";
+const MAX_TOKENS = 2048;
 const TIEMPO_LIMITE_MS = 25000;
 
 // Tope de observaciones por persona y por día. Cada llamada cuesta
@@ -113,21 +112,11 @@ async function usadasHoy(auth: string, usuario: string): Promise<number> {
   }
 }
 
-// La Interactions API devuelve el texto en steps[].content[]; se acepta
-// también la forma antigua de generateContent (igual que «traducir»).
+/* Claude devuelve el texto en content[] (bloques de tipo «text»). */
 // deno-lint-ignore no-explicit-any
 function textoDeRespuesta(d: any): string {
-  if (Array.isArray(d?.steps)) {
-    const trozos: string[] = [];
-    for (const paso of d.steps) {
-      for (const c of paso?.content ?? []) {
-        if (c?.type === "text" && typeof c.text === "string") trozos.push(c.text);
-      }
-    }
-    if (trozos.length) return trozos.join("");
-  }
   // deno-lint-ignore no-explicit-any
-  return d?.candidates?.[0]?.content?.parts?.map((p: any) => p?.text ?? "").join("") ?? "";
+  return (d?.content ?? []).filter((c: any) => c?.type === "text").map((c: any) => c.text ?? "").join("");
 }
 
 Deno.serve(async (req) => {
@@ -141,7 +130,7 @@ Deno.serve(async (req) => {
     return json({ error: "Requiere sesión iniciada." }, 401);
   }
 
-  const clave = Deno.env.get("GEMINI_API_KEY");
+  const clave = Deno.env.get("ANTHROPIC_API_KEY");
 
   let cuerpo: Record<string, unknown>;
   try {
@@ -214,19 +203,19 @@ Deno.serve(async (req) => {
   const temporizador = setTimeout(() => control.abort(), TIEMPO_LIMITE_MS);
 
   try {
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       signal: control.signal,
       headers: {
-        "x-goog-api-key": clave,
+        "x-api-key": clave,
+        "anthropic-version": "2023-06-01",
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
         model: MODELO,
-        input: JSON.stringify(entrada),
-        system_instruction: INSTRUCCIONES,
-        generation_config: { max_output_tokens: MAX_TOKENS },
-        store: false,
+        max_tokens: MAX_TOKENS,
+        system: INSTRUCCIONES,
+        messages: [{ role: "user", content: JSON.stringify(entrada) }],
       }),
     });
 
@@ -242,7 +231,7 @@ Deno.serve(async (req) => {
     if (!texto) return json({ error: "El servicio de IA devolvió una respuesta vacía." }, 502);
 
     // Útil para presupuestar consumo. No registramos la transcripción.
-    console.log("tokens", JSON.stringify(d?.usage ?? d?.usageMetadata ?? {}));
+    console.log("tokens", JSON.stringify(d?.usage ?? {}));
 
     return json({ texto });
   } catch (e) {

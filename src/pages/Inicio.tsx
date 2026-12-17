@@ -43,78 +43,67 @@ export default function Inicio() {
 
   return (
     <>
-      <Contenedor className="pt-8">
-      <section className="relative isolate overflow-hidden rounded-2xl bg-brand-900 text-white shadow-card lg:min-h-[28rem]">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(60rem_30rem_at_85%_-10%,var(--color-brand-600),transparent_60%),radial-gradient(40rem_24rem_at_0%_110%,var(--color-brand-700),transparent_60%)]" />
-        <img
-          src={estudiantes}
-          alt="Dos estudiantes de La Sabana revisando una tablet"
-          className="pointer-events-none absolute bottom-0 right-4 hidden h-[88%] w-auto select-none lg:block"
-        />
+      {/* Escritorio: portada a la izquierda (mitad de la vista) y las dos herramientas apiladas a la derecha, del mismo alto. */}
+      <Contenedor className="grid gap-6 pt-8 lg:grid-cols-2">
+        <section className="relative isolate flex flex-col overflow-hidden rounded-2xl bg-brand-900 pt-10 text-white shadow-card lg:min-h-[34rem]">
+          <div className="absolute inset-0 -z-10 bg-[radial-gradient(40rem_26rem_at_90%_-10%,var(--color-brand-600),transparent_60%),radial-gradient(30rem_20rem_at_0%_110%,var(--color-brand-700),transparent_60%)]" />
 
-        <div className="px-7 py-12 sm:px-12 sm:py-16 lg:max-w-[52%] lg:py-20">
-          <Eyebrow className="!text-brand-300">TalentHub UniSabana · Alumni</Eyebrow>
-          <h1 className="mt-5 max-w-3xl text-4xl leading-[1.15] text-white sm:text-5xl">
-            {session && nombre ? (
-              <>Hola, {nombre}. Sigue construyendo tu perfil profesional.</>
-            ) : (
-              <>Prepárate con las herramientas de TalentHub UniSabana.</>
-            )}
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-brand-100">
-            Dos herramientas de acceso abierto para la comunidad de La Sabana: una para construir la evidencia de lo que has hecho, otra para aprender a contarlo en voz alta.
-          </p>
-          <div className="mt-10 flex flex-wrap gap-4">
-            {session ? (
-              <Link to="/portafolio" className={botonClase("onDark", "lg")}>
-                Continuar mi portafolio
-              </Link>
-            ) : (
-              <>
-                <Link to="/registro" className={botonClase("onDark", "lg")}>
-                  Crear mi cuenta
-                </Link>
-                <Link to="/ingresar" className={botonClase("ghost", "lg", "border border-white/30 text-white hover:bg-white/10 hover:text-white")}>
-                  Ya tengo cuenta
-                </Link>
-              </>
-            )}
+          <div className="px-7 sm:px-10">
+            <Eyebrow className="!text-brand-300">TalentHub UniSabana · Alumni</Eyebrow>
+            <h1 className="mt-4 text-3xl leading-[1.15] text-white sm:text-4xl">
+              {session && nombre ? (
+                <>Hola, {nombre}. Sigue construyendo tu perfil profesional.</>
+              ) : (
+                <>Prepárate con las herramientas de TalentHub UniSabana.</>
+              )}
+            </h1>
+            <p className="mt-5 text-base leading-relaxed text-brand-100">
+              Dos herramientas de acceso abierto para la comunidad de La Sabana: una para construir la evidencia de lo que has hecho, otra para aprender a contarlo en voz alta.
+            </p>
           </div>
-        </div>
-      </section>
-      </Contenedor>
 
-      <Contenedor className="mt-8 grid gap-6 xl:grid-cols-2">
-        {HERRAMIENTAS.map((h) => (
-          <article key={h.to} className="group flex flex-col rounded-xl border border-line bg-white p-7 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-lift sm:p-8">
-            <div className="flex items-center gap-4">
-              <span className="flex size-12 items-center justify-center rounded-xl bg-brand-900 text-white">
-                <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  {h.icono}
-                </svg>
-              </span>
-              <Eyebrow>{h.etiqueta}</Eyebrow>
-            </div>
-            <h2 className="mt-6 text-2xl sm:text-3xl">{h.titulo}</h2>
-            <p className="mt-4 text-slate-600">{h.texto}</p>
-            <ul className="mt-6 grid gap-x-6 gap-y-3 text-sm text-slate-700 sm:grid-cols-2">
-              {h.puntos.map((p) => (
-                <li key={p} className="flex items-start gap-2.5">
-                  <svg viewBox="0 0 20 20" className="mt-0.5 size-4 shrink-0 text-brand-600" fill="currentColor" aria-hidden>
-                    <path d="M7.6 13.4 4.2 10l-1.2 1.2 4.6 4.6L17 6.4 15.8 5.2z" />
+          {/* Todo el espacio restante es para la foto, pegada al borde inferior. */}
+          <div className="mt-auto flex justify-center px-7 pt-6 sm:px-10">
+            <img
+              src={estudiantes}
+              alt="Dos estudiantes de La Sabana revisando una tablet"
+              className="pointer-events-none hidden h-72 w-auto select-none sm:block lg:h-[21rem]"
+            />
+          </div>
+        </section>
+
+        <div className="flex flex-col gap-6">
+          {HERRAMIENTAS.map((h) => (
+            <article key={h.to} className="group flex flex-1 flex-col rounded-xl border border-line bg-white p-6 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-lift sm:p-7">
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 items-center justify-center rounded-lg bg-brand-900 text-white">
+                  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    {h.icono}
                   </svg>
-                  {p}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-8 pt-2">
-              <Link to={h.to} className={botonClase("primary", "lg")}>
-                {h.cta}
-                <span aria-hidden className="transition-transform group-hover:translate-x-1">→</span>
-              </Link>
-            </div>
-          </article>
-        ))}
+                </span>
+                <Eyebrow>{h.etiqueta}</Eyebrow>
+              </div>
+              <h2 className="mt-4 text-2xl">{h.titulo}</h2>
+              <p className="mt-2 text-sm text-slate-600">{h.texto}</p>
+              <ul className="mt-4 grid gap-x-5 gap-y-2 text-xs text-slate-700 sm:grid-cols-2">
+                {h.puntos.map((p) => (
+                  <li key={p} className="flex items-start gap-2">
+                    <svg viewBox="0 0 20 20" className="mt-0.5 size-3.5 shrink-0 text-brand-600" fill="currentColor" aria-hidden>
+                      <path d="M7.6 13.4 4.2 10l-1.2 1.2 4.6 4.6L17 6.4 15.8 5.2z" />
+                    </svg>
+                    {p}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-auto pt-5">
+                <Link to={h.to} className={botonClase("primary", "md")}>
+                  {h.cta}
+                  <span aria-hidden className="transition-transform group-hover:translate-x-1">→</span>
+                </Link>
+              </div>
+            </article>
+          ))}
+        </div>
       </Contenedor>
 
       <Contenedor className="mt-16">

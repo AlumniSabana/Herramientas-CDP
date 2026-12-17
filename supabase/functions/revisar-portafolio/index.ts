@@ -19,12 +19,12 @@
    es revisar la portada de un libro sin abrirlo.
 
    DESPLIEGUE
-     supabase secrets set GEMINI_API_KEY=...
+     supabase secrets set ANTHROPIC_API_KEY=...
      supabase functions deploy revisar-portafolio
    ══════════════════════════════════════════════════════════════ */
 
-const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
-const MODELO = Deno.env.get("GEMINI_MODELO") ?? "gemini-3.7-flash";
+const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
+const MODELO = Deno.env.get("ANTHROPIC_MODELO") ?? "claude-sonnet-5-5";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 
 /* Un portafolio con diez fichas largas ronda los 15.000 caracteres.
@@ -117,18 +117,11 @@ LOS TRES ESTADOS
 Los nombres de sección posibles son: Identidad, Perfil profesional, Impacto, Contacto.
 Si una sección está vacía, dilo en una observación en vez de omitirla.`;
 
+/* Claude devuelve el texto en content[] (bloques de tipo «text»). */
+// deno-lint-ignore no-explicit-any
 function textoDeRespuesta(d: any): string {
-  const pasos = d?.steps;
-  if (Array.isArray(pasos)) {
-    const trozos: string[] = [];
-    for (const paso of pasos) {
-      for (const c of paso?.content ?? []) {
-        if (c?.type === "text" && typeof c.text === "string") trozos.push(c.text);
-      }
-    }
-    if (trozos.length) return trozos.join("");
-  }
-  return d?.candidates?.[0]?.content?.parts?.map((p: any) => p?.text ?? "").join("") ?? "";
+  // deno-lint-ignore no-explicit-any
+  return (d?.content ?? []).filter((c: any) => c?.type === "text").map((c: any) => c.text ?? "").join("");
 }
 
 /* El modelo casi siempre devuelve JSON limpio, pero de vez en cuando
@@ -192,7 +185,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Método no permitido." }, 405);
 
-  if (!GEMINI_API_KEY) {
+  if (!ANTHROPIC_API_KEY) {
     return json({ error: "El servicio de revisión no tiene configurada la clave del proveedor." }, 503);
   }
 
@@ -211,22 +204,21 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
-      headers: { "x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json" },
+      headers: { "x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
       body: JSON.stringify({
         model: MODELO,
-        input: entrada,
-        system_instruction: INSTRUCCION,
-        generation_config: { max_output_tokens: 8192 },
-        store: false,
+        max_tokens: 8192,
+        system: INSTRUCCION,
+        messages: [{ role: "user", content: entrada }],
       }),
     });
 
     if (!r.ok) {
       const detalle = await r.text();
-      console.error("Gemini respondió", r.status, detalle.slice(0, 500));
-      if (r.status === 429) {
+      console.error("Anthropic respondió", r.status, detalle.slice(0, 500));
+      if (r.status === 429 || r.status === 529) {
         return json({ error: "El servicio está saturado. Vuelve a intentarlo en un momento." }, 429);
       }
       if (r.status === 401 || r.status === 403) {

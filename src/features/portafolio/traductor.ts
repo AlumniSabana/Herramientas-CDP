@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 
 /* Traducción al inglés. Primero el traductor del propio navegador (API Translator): gratis, sin
-   cuenta y el texto no sale del equipo. Si no existe, la Edge Function «traducir» (Gemini). */
+   cuenta y el texto no sale del equipo. Si no existe, la Edge Function «traducir» (Claude). */
 
 type Motor = {
   create(o: { sourceLanguage: string; targetLanguage: string; monitor?: (m: EventTarget) => void }): Promise<{ translate(t: string): Promise<string> }>;
